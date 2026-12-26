@@ -29,6 +29,7 @@ java -jar target/feeds-microservice-1.0.0.jar
 | Environment variable | Purpose | Default |
 |---|---|---|
 | `SERVER_PORT` | HTTP port | `8080` |
+| `SPRING_PROFILES_ACTIVE` | Set to `prod` for JSON logs | Not set (readable logs) |
 
 For example, `SERVER_PORT=9090 ./mvnw spring-boot:run`.
 
@@ -47,7 +48,7 @@ For example, `SERVER_PORT=9090 ./mvnw spring-boot:run`.
 
 Each request holds one message, sent as `application/json`. A valid message returns `202 Accepted` with an empty body.
 
-The mock queue is the service's log. Each standard message appears there as JSON, on a line that contains `Published to queue:`.
+The mock queue is the service's log. Each standard message appears there as JSON, on a line that contains `Published to queue:`. With JSON logs, that text is inside the line's `message` field.
 
 ### Try it
 
@@ -96,7 +97,8 @@ An invalid message is never published. The response is a `ProblemDetail` (RFC 78
   "detail": "values.2 is required",
   "instance": "/provider-alpha/feed",
   "status": 400,
-  "title": "Bad Request"
+  "title": "Bad Request",
+  "requestId": "3e0c9b52-6d0f-4c0e-9f57-0a4f4f1f7c11"
 }
 ```
 
@@ -165,6 +167,32 @@ Both message types share these fields:
 | `HOME` | `1` | `home` |
 | `DRAW` | `X` | `draw` |
 | `AWAY` | `2` | `away` |
+
+## Health and logging
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /actuator/health` | Overall health |
+| `GET /actuator/health/liveness` | Liveness probe |
+| `GET /actuator/health/readiness` | Readiness probe |
+
+Each returns `200` with status `UP` while the service is healthy. No other Actuator endpoint is exposed.
+
+```bash
+curl -i http://localhost:8080/actuator/health
+```
+
+To write each log line as a JSON object in Elastic Common Schema (ECS) format, use the `prod` profile:
+
+```bash
+SPRING_PROFILES_ACTIVE=prod ./mvnw spring-boot:run
+```
+
+Maven's own output is still plain text. Run the jar for a log that is only JSON.
+
+Every request has an id, so you can match a response to its log lines. It is returned in the `X-Request-Id` header and appears as `requestId` in the logs and error bodies. You can send your own `X-Request-Id` of up to 64 letters, digits, dots, underscores or hyphens. Anything else is replaced with a new id.
+
+A rejected message is logged once at `WARN` with the reason, but without the request body.
 
 ## Design
 

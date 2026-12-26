@@ -90,6 +90,29 @@ Type and selection values are matched exactly, including case.
 - The service publishes through a `MessagePublisher` interface, so a real broker can replace the mock.
 - The mock only logs each standard message as JSON. It keeps nothing in memory.
 
+## Observability
+
+Requested by the project owner: an Actuator health check and structured JSON logging. Items marked "Assumption" were filled in by the requirements writer.
+
+**Health check**
+
+- `GET /actuator/health` returns `200` with status `UP` while the service is healthy. `/actuator/health/liveness` and `/actuator/health/readiness` do the same for container probes.
+- Assumption: only `health` is exposed, without component details, because the service has no login. Every other Actuator endpoint returns `404`.
+
+**Logging**
+
+- With the `prod` profile, every log line is one JSON object in Elastic Common Schema (ECS) format. Without it, logs stay in the readable format for local use.
+- Every request has a request id, which appears as `requestId` on its log lines and in `ProblemDetail` bodies, and as `X-Request-Id` on the response.
+- Assumption: a caller can send its own `X-Request-Id`. It is kept if it has 1 to 64 letters, digits, dots, underscores or hyphens, and otherwise replaced with a new UUID, so that it can't forge log lines.
+- Assumption: a message rejected with `400` is logged once at `WARN` with the reason. The request body is not logged.
+
+**Acceptance criteria**
+
+- `GET /actuator/health` returns `200` with status `UP` and no `components`; `GET /actuator/metrics` returns `404`.
+- With the `prod` profile, a published message produces a JSON log line whose `requestId` equals the `X-Request-Id` that was sent.
+- A `400` or `415` response has a `requestId` equal to its `X-Request-Id` header.
+- An unsafe `X-Request-Id` is replaced with a UUID.
+
 ## Design notes
 
 - One request model and one converter per provider. Adding a provider means adding those and an endpoint, without changing the existing ones.
@@ -118,3 +141,4 @@ Proposed in this spec for the same reason:
 - Detecting duplicate or out-of-order messages.
 - Markets other than 1X2.
 - Authentication.
+- Metrics, Prometheus and distributed tracing.

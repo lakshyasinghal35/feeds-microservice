@@ -138,6 +138,32 @@ class FeedEndpointsTest {
                 .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            application/json | {}                                             | 400
+            application/json | {"msg_type": "cancel", "event_id": "ev1"}      | 400
+            application/json | {"msg_type":                                   | 400
+            text/plain       | {}                                             | 415
+            """)
+    void should_returnRequestIdInErrorBody_when_requestFails(String contentType, String body, int expectedStatus) {
+        MvcTestResult result = mvc.post().uri(ALPHA).contentType(contentType).content(body)
+                .header("X-Request-Id", "test-request-1").exchange();
+
+        assertThat(result).hasStatus(expectedStatus).hasHeader("X-Request-Id", "test-request-1")
+                .bodyJson().extractingPath("$.requestId").isEqualTo("test-request-1");
+    }
+
+    @Test
+    void should_logOneWarningWithRequestId_when_messageIsRejected() {
+        mvc.post().uri(ALPHA).contentType(MediaType.APPLICATION_JSON).header("X-Request-Id", "test-request-1")
+                .content("{\"msg_type\": \"odds_update\", \"event_id\": \"ev1\", \"values\": {\"a\\nb\": \"x\"}}")
+                .exchange();
+
+        assertThat(output.getOut().lines().filter(line -> line.contains("Rejected feed message")))
+                .singleElement().asString()
+                .contains("WARN", "[test-request-1]", "values.a_b has a value of the wrong type");
+    }
+
     /** Reads the mock queue's messages from the log, because that is the only place it sends them. */
     private List<String> publishedMessages() {
         return output.getOut().lines()

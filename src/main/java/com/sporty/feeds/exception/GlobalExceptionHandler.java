@@ -1,8 +1,10 @@
 package com.sporty.feeds.exception;
 
+import com.sporty.feeds.config.RequestIdFilter;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,13 +27,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail handleInvalidMessage(InvalidFeedMessageException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        return rejectedMessage(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler
     ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unhandled error while processing a feed message", ex);
-        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
+        return withRequestId(ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error"));
     }
 
     @Override
@@ -41,14 +43,35 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
                 .sorted()
                 .collect(Collectors.joining("; "));
-        return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
+        return handleExceptionInternal(ex, rejectedMessage(status, detail), headers, status, request);
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(status, describeUnreadableBody(ex));
+        ProblemDetail body = rejectedMessage(status, describeUnreadableBody(ex));
         return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    /** Every response built by the parent class passes through here, so each error body gets the request id. */
+    @Override
+    protected ResponseEntity<Object> createResponseEntity(
+            Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (body instanceof ProblemDetail problem) {
+            withRequestId(problem);
+        }
+        return super.createResponseEntity(body, headers, status, request);
+    }
+
+    private static ProblemDetail rejectedMessage(HttpStatusCode status, String detail) {
+        // The detail can contain a field name from the request, so line breaks must not reach the log.
+        log.warn("Rejected feed message: {}", detail.replaceAll("\\p{Cntrl}", "_"));
+        return withRequestId(ProblemDetail.forStatusAndDetail(status, detail));
+    }
+
+    private static ProblemDetail withRequestId(ProblemDetail problem) {
+        problem.setProperty("requestId", MDC.get(RequestIdFilter.MDC_KEY));
+        return problem;
     }
 
     private static String describeUnreadableBody(HttpMessageNotReadableException ex) {
