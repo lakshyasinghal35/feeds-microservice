@@ -111,7 +111,7 @@ An invalid message is never published. The response is a `ProblemDetail` (RFC 78
 | `400` | A settlement's outcome is missing or unknown |
 | `415` | The `Content-Type` is not `application/json` |
 
-Types and outcomes are matched exactly, including case. Unknown top-level fields are ignored.
+Types and outcomes are matched exactly, including case. Unknown extra fields are ignored, including inside the odds, so a provider can add a field without breaking the feed.
 
 ## Standard message format
 

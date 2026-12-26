@@ -10,6 +10,7 @@ import com.sporty.feeds.domain.OddsChangeMessage;
 import com.sporty.feeds.domain.Provider;
 import com.sporty.feeds.domain.Selection;
 import com.sporty.feeds.dto.request.ProviderBetaFeedRequest;
+import com.sporty.feeds.dto.request.ProviderBetaOdds;
 import com.sporty.feeds.exception.InvalidFeedMessageException;
 import com.sporty.feeds.mapper.ProviderBetaFeedMapper;
 import com.sporty.feeds.mapper.StandardMessageFactory;
@@ -91,7 +92,7 @@ class ProviderBetaFeedMapperTest {
     @Test
     void should_reject_when_oneSelectionIsMissing() {
         var request = new ProviderBetaFeedRequest("ODDS", EVENT_ID,
-                Map.of("home", new BigDecimal("2.0"), "away", new BigDecimal("3.8")), null);
+                new ProviderBetaOdds(new BigDecimal("2.0"), null, new BigDecimal("3.8")), null);
 
         assertThatThrownBy(() -> mapper.toStandardMessage(request))
                 .isInstanceOf(InvalidFeedMessageException.class)
@@ -108,7 +109,7 @@ class ProviderBetaFeedMapperTest {
 
     private static ProviderBetaFeedRequest odds(String home, String draw, String away) {
         return new ProviderBetaFeedRequest("ODDS", EVENT_ID,
-                Map.of("home", new BigDecimal(home), "draw", new BigDecimal(draw), "away", new BigDecimal(away)),
+                new ProviderBetaOdds(new BigDecimal(home), new BigDecimal(draw), new BigDecimal(away)),
                 null);
     }
 

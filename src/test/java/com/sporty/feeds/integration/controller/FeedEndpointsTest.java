@@ -98,6 +98,34 @@ class FeedEndpointsTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"\"abc\"", "true", "null", "9.5", "{\"a\": 1}", "[1, \"b\"]"})
+    void should_ignoreUnknownFieldInsideOdds_when_alphaSendsOne(String extraValue) {
+        assertAccepted(ALPHA, """
+                {"msg_type": "odds_update", "event_id": "ev123",
+                 "values": {"1": 2.0, "X": 3.1, "2": 3.8, "note": %s}}
+                """.formatted(extraValue));
+
+        assertPublished("""
+                {"type": "ODDS_CHANGE", "provider": "PROVIDER_ALPHA", "eventId": "ev123",
+                 "market": "MATCH_RESULT_1X2", "odds": {"HOME": 2.0, "DRAW": 3.1, "AWAY": 3.8}}
+                """);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"abc\"", "true", "null", "9.5", "{\"a\": 1}", "[1, \"b\"]"})
+    void should_ignoreUnknownFieldInsideOdds_when_betaSendsOne(String extraValue) {
+        assertAccepted(BETA, """
+                {"type": "ODDS", "event_id": "ev456",
+                 "odds": {"home": 1.95, "draw": 3.2, "away": 4.0, "note": %s}}
+                """.formatted(extraValue));
+
+        assertPublished("""
+                {"type": "ODDS_CHANGE", "provider": "PROVIDER_BETA", "eventId": "ev456",
+                 "market": "MATCH_RESULT_1X2", "odds": {"HOME": 1.95, "DRAW": 3.2, "AWAY": 4.0}}
+                """);
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             {"event_id": "ev1", "outcome": "1"}                                             | msg_type is required
             {"msg_type": "settlement", "outcome": "1"}                                      | event_id is required
@@ -156,12 +184,12 @@ class FeedEndpointsTest {
     @Test
     void should_logOneWarningWithRequestId_when_messageIsRejected() {
         mvc.post().uri(ALPHA).contentType(MediaType.APPLICATION_JSON).header("X-Request-Id", "test-request-1")
-                .content("{\"msg_type\": \"odds_update\", \"event_id\": \"ev1\", \"values\": {\"a\\nb\": \"x\"}}")
+                .content("{\"msg_type\": \"odds_update\", \"event_id\": \"ev1\", \"values\": {\"1\": \"x\"}}")
                 .exchange();
 
         assertThat(output.getOut().lines().filter(line -> line.contains("Rejected feed message")))
                 .singleElement().asString()
-                .contains("WARN", "[test-request-1]", "values.a_b has a value of the wrong type");
+                .contains("WARN", "[test-request-1]", "values.1 has a value of the wrong type");
     }
 
     /** Reads the mock queue's messages from the log, because that is the only place it sends them. */

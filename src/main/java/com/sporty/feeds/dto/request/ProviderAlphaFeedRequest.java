@@ -2,8 +2,6 @@ package com.sporty.feeds.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
-import java.math.BigDecimal;
-import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,7 +20,7 @@ public class ProviderAlphaFeedRequest {
     @NotBlank(message = "event_id is required")
     private String eventId;
 
-    private Map<String, BigDecimal> values;
+    private ProviderAlphaOdds values;
 
     private String outcome;
 }

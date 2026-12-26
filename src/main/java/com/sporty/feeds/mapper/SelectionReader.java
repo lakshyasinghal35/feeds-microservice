@@ -18,14 +18,11 @@ final class SelectionReader {
         this.away = away;
     }
 
-    Map<Selection, BigDecimal> readOdds(String field, Map<String, BigDecimal> odds) {
-        if (odds == null) {
-            throw new InvalidFeedMessageException("%s is required".formatted(field));
-        }
+    Map<Selection, BigDecimal> readOdds(String field, BigDecimal homeOdds, BigDecimal drawOdds, BigDecimal awayOdds) {
         return Map.of(
-                Selection.HOME, readOddsValue(field, home, odds),
-                Selection.DRAW, readOddsValue(field, draw, odds),
-                Selection.AWAY, readOddsValue(field, away, odds));
+                Selection.HOME, requireValidOdds(field, home, homeOdds),
+                Selection.DRAW, requireValidOdds(field, draw, drawOdds),
+                Selection.AWAY, requireValidOdds(field, away, awayOdds));
     }
 
     Selection readOutcome(String field, String outcome) {
@@ -41,8 +38,7 @@ final class SelectionReader {
         throw new InvalidFeedMessageException("%s must be one of %s, %s, %s".formatted(field, home, draw, away));
     }
 
-    private static BigDecimal readOddsValue(String field, String name, Map<String, BigDecimal> odds) {
-        BigDecimal oddsValue = odds.get(name);
+    private static BigDecimal requireValidOdds(String field, String name, BigDecimal oddsValue) {
         if (oddsValue == null) {
             throw new InvalidFeedMessageException("%s.%s is required".formatted(field, name));
         }

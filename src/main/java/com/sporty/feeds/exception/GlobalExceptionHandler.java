@@ -64,8 +64,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static ProblemDetail rejectedMessage(HttpStatusCode status, String detail) {
-        // The detail can contain a field name from the request, so line breaks must not reach the log.
-        log.warn("Rejected feed message: {}", detail.replaceAll("\\p{Cntrl}", "_"));
+        log.warn("Rejected feed message: {}", detail);
         return withRequestId(ProblemDetail.forStatusAndDetail(status, detail));
     }
 
