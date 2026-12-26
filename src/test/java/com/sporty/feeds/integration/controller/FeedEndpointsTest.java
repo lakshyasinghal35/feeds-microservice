@@ -148,6 +148,20 @@ class FeedEndpointsTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            /provider-alpha/feed | {"msg_type": "settlement", "event_id": "%s", "outcome": "1"}
+            /provider-beta/feed  | {"type": "SETTLEMENT", "event_id": "%s", "result": "home"}
+            """)
+    void should_limitEventIdTo100Characters_when_messageIsReceived(String path, String body) {
+        MvcTestResult tooLong = post(path, body.formatted("x".repeat(101)));
+
+        assertThat(tooLong).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.detail").isEqualTo("event_id must be at most 100 characters");
+        assertThat(publishedMessages()).isEmpty();
+        assertAccepted(path, body.formatted("x".repeat(100)));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
             "",
             "null",

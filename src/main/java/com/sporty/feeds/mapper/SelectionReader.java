@@ -1,5 +1,6 @@
 package com.sporty.feeds.mapper;
 
+import com.sporty.feeds.domain.FeedLimits;
 import com.sporty.feeds.domain.Selection;
 import com.sporty.feeds.exception.InvalidFeedMessageException;
 import java.math.BigDecimal;
@@ -44,6 +45,10 @@ final class SelectionReader {
         }
         if (oddsValue.compareTo(BigDecimal.ONE) <= 0) {
             throw new InvalidFeedMessageException("%s.%s must be greater than 1".formatted(field, name));
+        }
+        if (oddsValue.compareTo(FeedLimits.MAX_ODDS) > 0) {
+            throw new InvalidFeedMessageException(
+                    "%s.%s must be at most %s".formatted(field, name, FeedLimits.MAX_ODDS));
         }
         return oddsValue;
     }

@@ -107,6 +107,23 @@ class ProviderAlphaFeedMapperTest {
                 .hasMessage("values.2 must be greater than 1");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"10000", "10000.00"})
+    void should_accept_when_oddsValueIsAtTheLimit(String oddsValue) {
+        var message = mapper.toStandardMessage(odds("2.0", "3.1", oddsValue));
+
+        assertThat(message).isInstanceOfSatisfying(OddsChangeMessage.class,
+                odds -> assertThat(odds.getOdds()).containsEntry(Selection.AWAY, new BigDecimal(oddsValue)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10000.01", "1e999999999"})
+    void should_reject_when_oddsValueIsOverTheLimit(String oddsValue) {
+        assertThatThrownBy(() -> mapper.toStandardMessage(odds("2.0", "3.1", oddsValue)))
+                .isInstanceOf(InvalidFeedMessageException.class)
+                .hasMessage("values.2 must be at most 10000");
+    }
+
     private static ProviderAlphaFeedRequest odds(String home, String draw, String away) {
         return new ProviderAlphaFeedRequest("odds_update", EVENT_ID,
                 new ProviderAlphaOdds(new BigDecimal(home), new BigDecimal(draw), new BigDecimal(away)),

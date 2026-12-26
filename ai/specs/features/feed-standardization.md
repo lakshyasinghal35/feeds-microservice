@@ -79,8 +79,8 @@ Type and selection values are matched exactly, including case.
 - `400 Bad Request` with a `ProblemDetail` body that names the problem, when:
   - the JSON is malformed or the body is empty
   - the type is missing or unknown
-  - `event_id` is missing or blank
-  - an odds message lacks any of the three odds, or one is not a number greater than 1
+  - `event_id` is missing, blank or longer than 100 characters
+  - an odds message lacks any of the three odds, or one is not a number greater than 1 and at most 10,000
   - a settlement's outcome is missing or unknown
 - Every such `400` body has `errorCode` set to `INVALID_FEED_MESSAGE`. The code stays the same even if the wording of `detail` changes. Other errors have no `errorCode`.
 - `415 Unsupported Media Type` when the body is not sent as JSON.

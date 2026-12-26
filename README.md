@@ -107,8 +107,8 @@ An invalid message is never published. The response is a `ProblemDetail` (RFC 78
 |---|---|
 | `400` | The JSON is malformed or the body is empty |
 | `400` | The message type is missing or unknown |
-| `400` | `event_id` is missing or blank |
-| `400` | An odds message lacks any of the three odds, or one is not a number greater than 1 |
+| `400` | `event_id` is missing, blank or longer than 100 characters |
+| `400` | An odds message lacks any of the three odds, or one is not a number greater than 1 and at most 10,000 |
 | `400` | A settlement's outcome is missing or unknown |
 | `415` | The `Content-Type` is not `application/json` |
 
