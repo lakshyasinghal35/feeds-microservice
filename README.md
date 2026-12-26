@@ -98,6 +98,7 @@ An invalid message is never published. The response is a `ProblemDetail` (RFC 78
   "instance": "/provider-alpha/feed",
   "status": 400,
   "title": "Bad Request",
+  "errorCode": "INVALID_FEED_MESSAGE",
   "requestId": "3e0c9b52-6d0f-4c0e-9f57-0a4f4f1f7c11"
 }
 ```
@@ -110,6 +111,8 @@ An invalid message is never published. The response is a `ProblemDetail` (RFC 78
 | `400` | An odds message lacks any of the three odds, or one is not a number greater than 1 |
 | `400` | A settlement's outcome is missing or unknown |
 | `415` | The `Content-Type` is not `application/json` |
+
+Every `400` has the `errorCode` `INVALID_FEED_MESSAGE`. Use it rather than the text of `detail`, whose wording may change. Other errors have no `errorCode`.
 
 Types and outcomes are matched exactly, including case. Unknown extra fields are ignored, including inside the odds, so a provider can add a field without breaking the feed.
 

@@ -143,6 +143,7 @@ class FeedEndpointsTest {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson().extractingPath("$.detail").isEqualTo(expectedDetail);
+        assertThat(result).bodyJson().extractingPath("$.errorCode").isEqualTo("INVALID_FEED_MESSAGE");
         assertThat(publishedMessages()).isEmpty();
     }
 
@@ -155,15 +156,19 @@ class FeedEndpointsTest {
             "{\"type\": \"SETTLEMENT\", \"event_id\": \"ev1\", \"result\": \"home\"} {}"
     })
     void should_return400_when_bodyIsNotASingleJsonObject(String body) {
-        assertThat(post(BETA, body)).hasStatus(HttpStatus.BAD_REQUEST)
+        MvcTestResult result = post(BETA, body);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson().extractingPath("$.detail").isEqualTo("Request body must be a single valid JSON object");
+        assertThat(result).bodyJson().extractingPath("$.errorCode").isEqualTo("INVALID_FEED_MESSAGE");
         assertThat(publishedMessages()).isEmpty();
     }
 
     @Test
     void should_return415_when_contentTypeIsNotJson() {
         assertThat(mvc.post().uri(ALPHA).contentType(MediaType.TEXT_PLAIN).content("{}"))
-                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .bodyJson().doesNotHavePath("$.errorCode");
     }
 
     @ParameterizedTest

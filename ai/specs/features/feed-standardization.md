@@ -82,6 +82,7 @@ Type and selection values are matched exactly, including case.
   - `event_id` is missing or blank
   - an odds message lacks any of the three odds, or one is not a number greater than 1
   - a settlement's outcome is missing or unknown
+- Every such `400` body has `errorCode` set to `INVALID_FEED_MESSAGE`. The code stays the same even if the wording of `detail` changes. Other errors have no `errorCode`.
 - `415 Unsupported Media Type` when the body is not sent as JSON.
 - Unknown extra fields are ignored, so a provider can add a field without breaking the feed.
 

@@ -27,7 +27,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail handleInvalidMessage(InvalidFeedMessageException ex) {
-        return rejectedMessage(HttpStatus.BAD_REQUEST, ex.getMessage());
+        return rejectedMessage(HttpStatus.BAD_REQUEST, ex.getErrorCode(), ex.getMessage());
     }
 
     @ExceptionHandler
@@ -43,13 +43,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
                 .sorted()
                 .collect(Collectors.joining("; "));
-        return handleExceptionInternal(ex, rejectedMessage(status, detail), headers, status, request);
+        ProblemDetail body = rejectedMessage(status, ErrorCode.INVALID_FEED_MESSAGE, detail);
+        return handleExceptionInternal(ex, body, headers, status, request);
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = rejectedMessage(status, describeUnreadableBody(ex));
+        ProblemDetail body = rejectedMessage(status, ErrorCode.INVALID_FEED_MESSAGE, describeUnreadableBody(ex));
         return handleExceptionInternal(ex, body, headers, status, request);
     }
 
@@ -63,9 +64,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.createResponseEntity(body, headers, status, request);
     }
 
-    private static ProblemDetail rejectedMessage(HttpStatusCode status, String detail) {
+    private static ProblemDetail rejectedMessage(HttpStatusCode status, ErrorCode errorCode, String detail) {
         log.warn("Rejected feed message: {}", detail);
-        return withRequestId(ProblemDetail.forStatusAndDetail(status, detail));
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty("errorCode", errorCode);
+        return withRequestId(problem);
     }
 
     private static ProblemDetail withRequestId(ProblemDetail problem) {
