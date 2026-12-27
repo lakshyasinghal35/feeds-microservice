@@ -26,14 +26,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler
-    ProblemDetail handleInvalidMessage(InvalidFeedMessageException ex) {
-        return rejectedMessage(HttpStatus.BAD_REQUEST, ex.getErrorCode(), ex.getMessage());
+    ResponseEntity<Object> handleInvalidMessage(InvalidFeedMessageException ex, WebRequest request) {
+        ProblemDetail body = rejectedMessage(HttpStatus.BAD_REQUEST, ex.getErrorCode(), ex.getMessage());
+        return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler
-    ProblemDetail handleUnexpected(Exception ex) {
-        log.error("Unhandled error while processing a feed message", ex);
-        return withRequestId(ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error"));
+    ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
+        log.error("Unexpected error while handling a request", ex);
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
+        return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, request);
     }
 
     @Override
@@ -54,12 +56,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, status, request);
     }
 
-    /** Every response built by the parent class passes through here, so each error body gets the request id. */
+    /** Every error response passes through here, so each error body gets the request id. */
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (body instanceof ProblemDetail problem) {
-            withRequestId(problem);
+            problem.setProperty("requestId", MDC.get(RequestIdFilter.MDC_KEY));
         }
         return super.createResponseEntity(body, headers, status, request);
     }
@@ -68,11 +70,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Rejected feed message: {}", detail);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setProperty("errorCode", errorCode);
-        return withRequestId(problem);
-    }
-
-    private static ProblemDetail withRequestId(ProblemDetail problem) {
-        problem.setProperty("requestId", MDC.get(RequestIdFilter.MDC_KEY));
         return problem;
     }
 
