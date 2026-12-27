@@ -127,6 +127,7 @@ Agreed with the project owner, because the assignment does not need them:
 - No MySQL, JPA, Flyway or Testcontainers. Nothing is stored.
 - No Spring Security or JWT.
 - No `/api/v1` prefix. The assignment fixes the paths.
+- No Docker Compose. The service has a `Dockerfile`, but no database or other service to start with it.
 
 Requested by the project owner:
 
@@ -134,7 +135,7 @@ Requested by the project owner:
 
 Proposed in this spec for the same reason:
 
-- No MapStruct, springdoc-openapi or Docker files. The mapping is a few lines of plain Java, and the README will document the API.
+- No MapStruct or springdoc-openapi. The mapping is a few lines of plain Java, and the README will document the API.
 
 ## Out of scope
 

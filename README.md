@@ -7,7 +7,7 @@ A Spring Boot service that receives odds changes and bet settlements from two fe
 - Java 21
 - Internet access for the first build, to download Maven and the dependencies
 
-You don't need to install Maven, a database or a message broker.
+You don't need to install Maven, a database or a message broker. To [run with Docker](#run-with-docker), you need only Docker and internet access.
 
 ## Run
 
@@ -23,6 +23,15 @@ To build and run a jar instead:
 ./mvnw clean package
 java -jar target/feeds-microservice-1.0.0.jar
 ```
+
+### Run with Docker
+
+```bash
+docker build -t feeds-microservice .
+docker run --rm -p 8080:8080 feeds-microservice
+```
+
+The image build skips the tests, so run `./mvnw verify` first. To use another port, change the first number, for example `-p 9090:8080`. For JSON logs, add `-e SPRING_PROFILES_ACTIVE=prod` before the image name.
 
 ### Configuration
 

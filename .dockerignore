@@ -1,0 +1,9 @@
+target/
+.git/
+ai/
+postman/
+.idea/
+.vscode/
+*.iml
+.env
+**/.DS_Store
