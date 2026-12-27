@@ -5,6 +5,11 @@ spring:
 server:
   port: 8080
 
+feeds:
+  api-keys:
+    provider-alpha: ${PROVIDER_ALPHA_API_KEY:}
+    provider-beta: ${PROVIDER_BETA_API_KEY:}
+
 management:
   endpoints:
     web:

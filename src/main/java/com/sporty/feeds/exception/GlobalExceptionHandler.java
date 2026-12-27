@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -29,6 +31,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> handleInvalidMessage(InvalidFeedMessageException ex, WebRequest request) {
         ProblemDetail body = rejectedMessage(HttpStatus.BAD_REQUEST, ex.getErrorCode(), ex.getMessage());
         return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+    }
+
+    /** The API key is missing or unknown. */
+    @ExceptionHandler
+    ResponseEntity<Object> handleUnauthenticated(AuthenticationException ex, WebRequest request) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.WWW_AUTHENTICATE, "ApiKey");
+        return refuseAccess(ex, headers, HttpStatus.UNAUTHORIZED, "A valid X-API-Key header is required", request);
+    }
+
+    /** The API key is valid, but not for this path. */
+    @ExceptionHandler
+    ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, WebRequest request) {
+        return refuseAccess(
+                ex, new HttpHeaders(), HttpStatus.FORBIDDEN, "This API key does not allow access to this path", request);
     }
 
     @ExceptionHandler
@@ -64,6 +81,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             problem.setProperty("requestId", MDC.get(RequestIdFilter.MDC_KEY));
         }
         return super.createResponseEntity(body, headers, status, request);
+    }
+
+    private ResponseEntity<Object> refuseAccess(
+            Exception ex, HttpHeaders headers, HttpStatus status, String detail, WebRequest request) {
+        log.warn("Refused access: {}", detail);
+        return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
     }
 
     private static ProblemDetail rejectedMessage(HttpStatusCode status, ErrorCode errorCode, String detail) {

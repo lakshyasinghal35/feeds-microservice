@@ -30,13 +30,14 @@ The mapper converts and checks the provider's message. `FeedService` publishes t
 | `mapper` | One mapper per provider and shared conversion code | Service layer |
 | `service` | `FeedService` | Service layer |
 | `queue` | `MessagePublisher` and its logging mock | Service layer |
-| `config` | JSON settings | Agent that needs the setting |
+| `security` | API key settings and the filter that checks them | Security |
+| `config` | JSON, request id and access rules | Agent that needs the setting |
 
 `queue` is not in `ai/standards/project-structure.md`. It keeps the mock separate from the business logic, so a real broker can replace it.
 
 ## Cross-cutting concerns
 
-- **Security:** none. The assignment does not ask for authentication.
+- **Security:** one API key per provider, checked by a filter before the controller. `SecurityConfig` holds the access rules, and refuses any path without one.
 - **Transactions and persistence:** none.
 - **Messaging:** mocked by logging, behind `MessagePublisher`.
 - **Errors:** `ProblemDetail` responses from one `@RestControllerAdvice`.

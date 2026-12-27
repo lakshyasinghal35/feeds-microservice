@@ -11,6 +11,15 @@ You don't need to install Maven, a database or a message broker. To [run with Do
 
 ## Run
 
+Each provider has its own API key, and the service doesn't start without both. For local use, generate them once per terminal:
+
+```bash
+export PROVIDER_ALPHA_API_KEY=$(openssl rand -hex 32)
+export PROVIDER_BETA_API_KEY=$(openssl rand -hex 32)
+```
+
+Then start the service:
+
 ```bash
 ./mvnw spring-boot:run
 ```
@@ -28,8 +37,12 @@ java -jar target/feeds-microservice-1.0.0.jar
 
 ```bash
 docker build -t feeds-microservice .
-docker run --rm -p 8080:8080 feeds-microservice
+docker run --rm -p 8080:8080 \
+  -e PROVIDER_ALPHA_API_KEY -e PROVIDER_BETA_API_KEY \
+  feeds-microservice
 ```
+
+Each `-e` without a value passes on the key you exported.
 
 The image build skips the tests, so run `./mvnw verify` first. To use another port, change the first number, for example `-p 9090:8080`. For JSON logs, add `-e SPRING_PROFILES_ACTIVE=prod` before the image name.
 
@@ -37,6 +50,8 @@ The image build skips the tests, so run `./mvnw verify` first. To use another po
 
 | Environment variable | Purpose | Default |
 |---|---|---|
+| `PROVIDER_ALPHA_API_KEY` | ProviderAlpha's API key, at least 32 characters | None, required |
+| `PROVIDER_BETA_API_KEY` | ProviderBeta's API key, at least 32 characters and different from ProviderAlpha's | None, required |
 | `SERVER_PORT` | HTTP port | `8080` |
 | `SPRING_PROFILES_ACTIVE` | Set to `prod` for JSON logs | Not set (readable logs) |
 
@@ -55,18 +70,21 @@ For example, `SERVER_PORT=9090 ./mvnw spring-boot:run`.
 | `POST /provider-alpha/feed` | ProviderAlpha odds changes and settlements |
 | `POST /provider-beta/feed` | ProviderBeta odds changes and settlements |
 
+Each provider sends its own key in the `X-API-Key` header, and that key works only on its own endpoint. See [Authentication](#authentication).
+
 Each request holds one message, sent as `application/json`. A valid message returns `202 Accepted` with an empty body.
 
 The mock queue is the service's log. Each standard message appears there as JSON, on a line that contains `Published to queue:`. With JSON logs, that text is inside the line's `message` field.
 
 ### Try it
 
-Start the service, then send any of these requests.
+Start the service, then send any of these requests from a terminal that has the same two keys.
 
 **ProviderAlpha odds change**
 
 ```bash
 curl -i http://localhost:8080/provider-alpha/feed \
+  -H "X-API-Key: $PROVIDER_ALPHA_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"msg_type": "odds_update", "event_id": "ev123", "values": {"1": 2.0, "X": 3.1, "2": 3.8}}'
 ```
@@ -75,6 +93,7 @@ curl -i http://localhost:8080/provider-alpha/feed \
 
 ```bash
 curl -i http://localhost:8080/provider-alpha/feed \
+  -H "X-API-Key: $PROVIDER_ALPHA_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"msg_type": "settlement", "event_id": "ev123", "outcome": "1"}'
 ```
@@ -83,6 +102,7 @@ curl -i http://localhost:8080/provider-alpha/feed \
 
 ```bash
 curl -i http://localhost:8080/provider-beta/feed \
+  -H "X-API-Key: $PROVIDER_BETA_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"type": "ODDS", "event_id": "ev456", "odds": {"home": 1.95, "draw": 3.2, "away": 4.0}}'
 ```
@@ -91,11 +111,19 @@ curl -i http://localhost:8080/provider-beta/feed \
 
 ```bash
 curl -i http://localhost:8080/provider-beta/feed \
+  -H "X-API-Key: $PROVIDER_BETA_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"type": "SETTLEMENT", "event_id": "ev456", "result": "away"}'
 ```
 
-The [Postman collection](postman/feeds-microservice.postman_collection.json) has more valid and invalid requests for both providers.
+The [Postman collection](postman/feeds-microservice.postman_collection.json) has more valid and invalid requests for both providers. Set its `providerAlphaApiKey` and `providerBetaApiKey` variables first.
+
+### Authentication
+
+- Every path needs a key except `/actuator/health` and the paths under it.
+- A missing or unknown key gets a `401`. A valid key on any path it isn't meant for gets a `403`. Neither publishes anything.
+- To change a key, set the new value and restart the service. The old key stops working at once, so agree the time with the provider.
+- Keys are sent as plain text, so put the service behind HTTPS anywhere but on your own machine.
 
 ### Errors
 
@@ -119,6 +147,8 @@ An invalid message is never published. The response is a `ProblemDetail` (RFC 78
 | `400` | `event_id` is missing, blank or longer than 100 characters |
 | `400` | An odds message lacks any of the three odds, or one is not a number greater than 1 and at most 10,000 |
 | `400` | A settlement's outcome is missing or unknown |
+| `401` | The `X-API-Key` header is missing or its key is unknown |
+| `403` | The key is valid, but not for this path |
 | `415` | The `Content-Type` is not `application/json` |
 
 Every `400` has the `errorCode` `INVALID_FEED_MESSAGE`. Use it rather than the text of `detail`, whose wording may change. Other errors have no `errorCode`.
@@ -188,7 +218,7 @@ Both message types share these fields:
 | `GET /actuator/health/liveness` | Liveness probe |
 | `GET /actuator/health/readiness` | Readiness probe |
 
-Each returns `200` with status `UP` while the service is healthy. No other Actuator endpoint is exposed.
+Each returns `200` with status `UP` while the service is healthy. They need no API key. No other Actuator endpoint is exposed.
 
 ```bash
 curl -i http://localhost:8080/actuator/health
@@ -212,7 +242,7 @@ A rejected message is logged once at `WARN` with the reason, but without the req
 Controller (one per provider) -> FeedService -> FeedMapper (one per provider) -> MessagePublisher
 ```
 
-- **Adding a provider** takes a request class, a mapper, a controller and a new `Provider` value. The existing providers' code doesn't change.
+- **Adding a provider** takes a request class, a mapper, a controller, a new `Provider` value, an API key and an access rule in `SecurityConfig`. Without the rule, its endpoint refuses every request. The existing providers' code doesn't change.
 - **The queue is mocked** by `LoggingMessagePublisher`. To use a real broker, replace it with another implementation of `MessagePublisher`.
 - **Odds use `BigDecimal`** to avoid floating-point rounding.
 
@@ -220,7 +250,7 @@ Controller (one per provider) -> FeedService -> FeedMapper (one per provider) ->
 
 - Event ids may overlap between providers, so each standard message includes its provider.
 - Duplicate and out-of-order messages are passed on as they arrive.
-- Nothing is stored. Authentication, retries and delivery guarantees are out of scope.
+- Nothing is stored. Retries and delivery guarantees are out of scope.
 
 ## Project documents
 

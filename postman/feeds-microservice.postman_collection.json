@@ -1,12 +1,32 @@
 {
   "info": {
     "name": "Feeds Microservice",
-    "description": "Valid and invalid requests for both provider endpoints. Start the service first. If it isn't on port 8080, change the baseUrl collection variable.\n\nValid requests return 202 with an empty body; the standard message appears in the service's log.",
+    "description": "Valid and invalid requests for both provider endpoints. Start the service first. If it isn't on port 8080, change the baseUrl collection variable. Set providerAlphaApiKey and providerBetaApiKey to the keys the service was started with, as current values so that they aren't exported.\n\nValid requests return 202 with an empty body; the standard message appears in the service's log.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "ProviderAlpha",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "key",
+            "value": "X-API-Key",
+            "type": "string"
+          },
+          {
+            "key": "value",
+            "value": "{{providerAlphaApiKey}}",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
       "item": [
         {
           "name": "Valid",
@@ -1018,6 +1038,26 @@
     },
     {
       "name": "ProviderBeta",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "key",
+            "value": "X-API-Key",
+            "type": "string"
+          },
+          {
+            "key": "value",
+            "value": "{{providerBetaApiKey}}",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
       "item": [
         {
           "name": "Valid",
@@ -2032,6 +2072,14 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "providerAlphaApiKey",
+      "value": ""
+    },
+    {
+      "key": "providerBetaApiKey",
+      "value": ""
     }
   ]
 }

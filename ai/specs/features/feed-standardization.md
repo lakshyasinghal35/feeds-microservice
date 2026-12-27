@@ -83,8 +83,28 @@ Type and selection values are matched exactly, including case.
   - an odds message lacks any of the three odds, or one is not a number greater than 1 and at most 10,000
   - a settlement's outcome is missing or unknown
 - Every such `400` body has `errorCode` set to `INVALID_FEED_MESSAGE`. The code stays the same even if the wording of `detail` changes. Other errors have no `errorCode`.
+- `401 Unauthorized` or `403 Forbidden` when the API key is not accepted. See [Authentication](#authentication).
 - `415 Unsupported Media Type` when the body is not sent as JSON.
 - Unknown extra fields are ignored, so a provider can add a field without breaking the feed.
+
+## Authentication
+
+Requested by the project owner: one API key per provider. Items marked "Assumption" were filled in by the security agent.
+
+- Each provider sends its key in the `X-API-Key` header. The key works only under that provider's path.
+- A missing or unknown key gets `401`, and a valid key on any other path gets `403`. Both have the usual `ProblemDetail` body with a `requestId`, and nothing is published. The key is checked before the message is read.
+- `/actuator/health` and the paths under it stay open, for container probes.
+- Assumption: every other path is refused, so a new endpoint stays closed until it gets a rule.
+- Keys come from `PROVIDER_ALPHA_API_KEY` and `PROVIDER_BETA_API_KEY`, never from the code.
+- Assumption: the service doesn't start if a key is missing, shorter than 32 characters or shared by both providers. The error names the provider, not the key.
+- Assumption: each provider has one key at a time, so changing it needs a restart.
+
+**Acceptance criteria**
+
+- ProviderAlpha's key gets `202` on `/provider-alpha/feed` and `403` on `/provider-beta/feed`, and the reverse for ProviderBeta's.
+- A request without a key, or with an unknown one, gets `401`.
+- `GET /actuator/health` returns `200` without a key.
+- No key appears in the logs or in a response.
 
 ## Mock queue
 
@@ -98,7 +118,7 @@ Requested by the project owner: an Actuator health check and structured JSON log
 **Health check**
 
 - `GET /actuator/health` returns `200` with status `UP` while the service is healthy. `/actuator/health/liveness` and `/actuator/health/readiness` do the same for container probes.
-- Assumption: only `health` is exposed, without component details, because the service has no login. Every other Actuator endpoint returns `404`.
+- Assumption: only `health` is exposed, without component details, because it needs no API key. Every other path under `/actuator` is refused with `401` or `403`.
 
 **Logging**
 
@@ -109,7 +129,7 @@ Requested by the project owner: an Actuator health check and structured JSON log
 
 **Acceptance criteria**
 
-- `GET /actuator/health` returns `200` with status `UP` and no `components`; `GET /actuator/metrics` returns `404`.
+- `GET /actuator/health` returns `200` with status `UP` and no `components`; `GET /actuator/metrics` returns `401` without a key.
 - With the `prod` profile, a published message produces a JSON log line whose `requestId` equals the `X-Request-Id` that was sent.
 - A `400` or `415` response has a `requestId` equal to its `X-Request-Id` header.
 - An unsafe `X-Request-Id` is replaced with a UUID.
@@ -125,15 +145,19 @@ Requested by the project owner: an Actuator health check and structured JSON log
 Agreed with the project owner, because the assignment does not need them:
 
 - No MySQL, JPA, Flyway or Testcontainers. Nothing is stored.
-- No Spring Security or JWT.
 - No `/api/v1` prefix. The assignment fixes the paths.
 - No Docker Compose. The service has a `Dockerfile`, but no database or other service to start with it.
 
 Requested by the project owner:
 
+- API keys instead of JWT. The callers are two known systems, not users who log in. So there are no passwords, roles or token endpoints either.
 - The provider request models and the standard messages are classes instead of records. Lombok generates their getters and most constructors, and they have no setters.
 
-Proposed in this spec for the same reason:
+Proposed by the security agent:
+
+- Access rules are set by path in `SecurityConfig`, without `@PreAuthorize` on service methods. Both endpoints share one `FeedService` method, which doesn't know which provider is calling.
+
+Proposed in this spec because the assignment does not need them:
 
 - No MapStruct or springdoc-openapi. The mapping is a few lines of plain Java, and the README will document the API.
 
@@ -142,5 +166,5 @@ Proposed in this spec for the same reason:
 - A real message broker, retries and delivery guarantees.
 - Detecting duplicate or out-of-order messages.
 - Markets other than 1X2.
-- Authentication.
+- User accounts, and changing API keys without a restart.
 - Metrics, Prometheus and distributed tracing.
