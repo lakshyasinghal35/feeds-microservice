@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-//TODO: How are we checking if one of the fields is set out of odds or result. We need to validate that at least one of them is set.
 public class ProviderBetaFeedRequest {
 
     @NotBlank(message = "type is required")

@@ -9,7 +9,6 @@ import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.type.LogicalType;
 
 @Configuration
-//TODO: Check if this can be removed
 public class JacksonConfig {
 
     /**
