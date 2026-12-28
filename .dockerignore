@@ -1,7 +1,6 @@
 target/
 .git/
 ai/
-postman/
 .idea/
 .vscode/
 *.iml

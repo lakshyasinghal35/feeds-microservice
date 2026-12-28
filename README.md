@@ -116,8 +116,6 @@ curl -i http://localhost:8080/provider-beta/feed \
   -d '{"type": "SETTLEMENT", "event_id": "ev456", "result": "away"}'
 ```
 
-The [Postman collection](postman/feeds-microservice.postman_collection.json) has more valid and invalid requests for both providers. Set its `providerAlphaApiKey` and `providerBetaApiKey` variables first.
-
 ### Authentication
 
 - Every path needs a key except `/actuator/health` and the paths under it.
@@ -251,8 +249,3 @@ Controller (one per provider) -> FeedService -> FeedMapper (one per provider) ->
 - Event ids may overlap between providers, so each standard message includes its provider.
 - Duplicate and out-of-order messages are passed on as they arrive.
 - Nothing is stored. Retries and delivery guarantees are out of scope.
-
-## Project documents
-
-- [Feature spec](ai/specs/features/feed-standardization.md) and [design note](ai/specs/features/feed-standardization-design.md)
-- [AI agents and standards](ai/README.md) used to build this project
