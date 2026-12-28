@@ -2,3 +2,6 @@ logging:
   structured:
     format:
       console: ecs
+
+server:
+  shutdown: graceful
