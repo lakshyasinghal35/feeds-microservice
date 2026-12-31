@@ -1,6 +1,7 @@
 package com.sporty.feeds.exception;
 
 import com.sporty.feeds.config.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +18,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
@@ -85,7 +87,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private ResponseEntity<Object> refuseAccess(
             Exception ex, HttpHeaders headers, HttpStatus status, String detail, WebRequest request) {
-        log.warn("Refused access: {}", detail);
+        HttpServletRequest httpRequest = ((ServletWebRequest) request).getRequest();
+        log.warn("Refused access for {} {} : {}", httpRequest.getMethod(), httpRequest.getRequestURI(), detail);
         return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
     }
 
